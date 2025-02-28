@@ -1,0 +1,25 @@
+app:
+  port: 8080  # 应用程序监听的端口号
+  node_list:  # 其他节点的地址
+    - "http://localhost:8080"
+    - "http://localhost:8081"
+storage:
+  max_memory: 3  # 设置存储模块允许使用的最大内存，单位为字节
+  check_interval: 20s   # 检查间隔时间，单位为秒
+  delete_batch: 10    # 每次取出的键的数量
+
+algorithm:
+  gossip:
+    sync_interval: 10s # 同步间隔时间
+
+datasource:
+  redis:
+    addr: "192.168.88.130:6379"  # Redis服务器的地址
+    password: ""  # Redis服务器的密码
+    db: 0  # Redis数据库编号
+  mysql:
+    dsn: "root:123456@tcp(localhost:3306)/memory_db?charset=utf8&parseTime=True&loc=Local"  # MySQL数据库的数据源名称（DSN），包含用户名、密码、地址、数据库名以及一些连接参数，如字符集、时间解析和本地化设置
+
+
+
+
