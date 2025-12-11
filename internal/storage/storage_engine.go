@@ -13,7 +13,7 @@ import (
 // Expiration 是该键值对的过期时间，以毫秒为单位，0 表示永不过期
 type Item struct {
 	Value      interface{}
-	Expiration int64
+	Expiration int64 // 用来判断键值对是否过期。
 }
 
 // StorageEngine 是存储引擎的核心结构体，封装了存储引擎的主要状态和功能
@@ -105,6 +105,7 @@ func (e *StorageEngine) handleSet(cmd Command) {
 	// 调用公共函数更新键值对
 	e.updateItemInMemory(cmd.Key, cmd.Value, expiration)
 
+	// TODO 数据持久化机制？？？
 	/*
 		// 更新 Redis 和 MySQL
 		if err := datasource.SetToRedis(cmd.Key, cmd.Value); err != nil {
@@ -137,7 +138,7 @@ func (e *StorageEngine) handleGet(cmd Command) {
 
 	// 检查键是否存在于存储引擎中
 	if item, exists := e.items[cmd.Key]; exists {
-		// 检查键值对是否未过期
+		// TODO 惰性删除  检查键值对是否未过期
 		if item.Expiration > time.Now().UnixNano()/int64(time.Millisecond) {
 			// 将该键添加到 LRU 缓存，标记为最近使用
 			e.lru.Put(cmd.Key, item.Value)
@@ -148,6 +149,8 @@ func (e *StorageEngine) handleGet(cmd Command) {
 			// 若键值对已过期，从存储引擎和 LRU 缓存中移除
 			delete(e.items, cmd.Key)
 			e.lru.Remove(cmd.Key)
+			// TODO 通知同步组件删除该键
+			e.syncDeletedKey(cmd.Key)
 			log.Printf("Key %s found in memory but expired. Removed from memory and LRU cache.", cmd.Key)
 			// 向结果通道发送 nil 表示未找到有效数据
 			cmd.Result <- nil
@@ -259,26 +262,26 @@ func (e *StorageEngine) handleStats(cmd Command) {
 }
 
 // estimateMemoryUsage 函数用于估算一个值占用的内存
-// 目前简单返回 1，实际应用中需要根据具体情况实现更准确的估算方法
+
+// TODO 目前简单返回 1，实际应用中需要根据具体情况实现更准确的估算方法
 func estimateMemoryUsage(value interface{}) uint64 {
 	return 1
 	/*
-			switch v := value.(type) {
-			case string:
-				// 字符串类型，占用的内存大小为字符串的长度
-				return uint64(len(v))
-			case []byte:
-				// 字节切片类型，占用的内存大小为切片的长度
-				return uint64(len(v))
-			case int, bool:
-				// 整数和布尔类型，假设在 64 位系统上占用 8 字节
-				return 8
-			default:
-				// 其他类型，使用 unsafe.Sizeof 进行简单的内存估算
-				return uint64(unsafe.Sizeof(v))
-			}
+		switch v := value.(type) {
+		case string:
+			// 字符串类型，占用的内存大小为字符串的长度
+			return uint64(len(v))
+		case []byte:
+			// 字节切片类型，占用的内存大小为切片的长度
+			return uint64(len(v))
+		case int, bool:
+			// 整数和布尔类型，假设在 64 位系统上占用 8 字节
+			return 8
+		default:
+			// 其他类型，使用 unsafe.Sizeof 进行简单的内存估算
+			return uint64(unsafe.Sizeof(v))
+		}
 
-		// 应该也可以使用反射，在运行时动态获取进行分析，进行更复杂的内存估算。
 	*/
 }
 
@@ -287,6 +290,7 @@ func estimateMemoryUsage(value interface{}) uint64 {
 // evictOldKeys 当内存不足时，使用 LRU 策略淘汰旧键
 func (e *StorageEngine) evictOldKeys(valueMemoryUsage uint64) {
 	for e.currentMemory+valueMemoryUsage > e.maxMemory {
+		// 这个 RemoveOldest 已经将节点从 LRU缓存队列当中删除了
 		if key := e.lru.RemoveOldest(); key != "" {
 			if item, exists := e.items[key]; exists {
 				e.currentMemory -= estimateMemoryUsage(item.Value)

@@ -33,7 +33,7 @@ func (h *APIHandler) SetHandler(c *gin.Context) {
 		Action: "SET",
 		Key:    req.Key,
 		Value:  req.Value,
-		TTL:    50 * time.Second, // 手动设置过期时间
+		TTL:    50 * time.Second, // 手动设置过期时间，其实我是为了方便测试，可以再存入数据的同时也设置过期时间。
 		Result: make(chan interface{}),
 		Error:  make(chan error),
 	}

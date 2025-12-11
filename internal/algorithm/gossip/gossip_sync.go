@@ -23,9 +23,10 @@ func (g *GossipManager) doSync() {
 	targets := g.selectRandomNodes(3)
 	// 准备同步的数据
 	payload := SyncPayload{
-		Items:     g.engine.GetAllItems(), // 获取所有数据
+		Items:     g.engine.GetAllItems(), // 获取所有数据——————全量同步，每次把内存数据库中的全部知识都发送过去。
 		Timestamp: time.Now().UnixNano(),  // 当前时间戳
 	}
+
 	// 同步到目标节点
 	var wg sync.WaitGroup // 用于等待所有异步请求完成
 	for _, nodeAddr := range targets {
@@ -43,10 +44,13 @@ func (g *GossipManager) doSync() {
 }
 
 // sendSyncRequest 向目标节点发送同步请求
+// target: 目标节点的地址（URL）
+// payload: 需要同步的数据负载
 func (g *GossipManager) sendSyncRequest(target string, payload SyncPayload) {
+	/*// 创建 HTTP客户端，并且设置请求超时时间为 3 s
 	client := &http.Client{
 		Timeout: 3 * time.Second, // 设置超时时间
-	}
+	}*/
 
 	payloadBytes, err := json.Marshal(payload) // 将同步负载序列化为JSON格式
 	if err != nil {
@@ -63,11 +67,12 @@ func (g *GossipManager) sendSyncRequest(target string, payload SyncPayload) {
 	req.Header.Set("Content-Type", "application/json") // 设置请求头
 
 	// 发送请求并处理响应
-	resp, err := client.Do(req)
+	resp, err := g.httpClient.Do(req)
 	if err != nil {
 		log.Printf("[Gossip] Failed to send sync to %s: %v", target, err)
 		return
 	}
+	// 确保在函数返回前关闭响应体，防止资源泄露
 	defer resp.Body.Close()
 
 	// 检查响应状态码是否为200

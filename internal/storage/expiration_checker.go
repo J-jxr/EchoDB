@@ -64,7 +64,7 @@ func (e *StorageEngine) StartExpirationChecker(interval time.Duration, batchSize
 				count++
 			}
 		}
-		// 锁的粒度比较大
+		// TODO 锁的粒度比较大
 		e.mu.Unlock()
 	}
 }

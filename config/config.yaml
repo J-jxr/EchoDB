@@ -3,6 +3,7 @@ app:
   node_list:  # 其他节点的地址
     - "http://localhost:8080"
     - "http://localhost:8081"
+    - "http://localhost:8082"
 storage:
   max_memory: 3  # 设置存储模块允许使用的最大内存，单位为字节
   check_interval: 20s   # 检查间隔时间，单位为秒

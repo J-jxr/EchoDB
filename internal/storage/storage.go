@@ -15,6 +15,7 @@ func NewEngine(maxMemory uint64) *StorageEngine {
 		lru:           NewLRU(),
 	}
 	log.Printf("开启事件命令监听器，存储引擎的最大内存空间为：%d bytes", maxMemory)
+	// 初始化引擎后，同时，开启事件监听机制。
 	go engine.listenCommands()
 	return engine
 }
@@ -28,6 +29,7 @@ func (e *StorageEngine) listenCommands() {
 		go func(c Command) {
 			defer e.wg.Done()
 			log.Printf("正在处理的命令类型为：%s 键为：%s", c.Action, c.Key)
+			// 根据不同的请求方式，交给不同的请求处理函数进行处理。
 			switch c.Action {
 			case "SET":
 				e.handleSet(c)
@@ -52,7 +54,8 @@ func (e *StorageEngine) LoadData(data map[string]interface{}) {
 	for key, value := range data {
 		// 构造Item，进行存储。
 		e.items[key] = Item{
-			Value:      value,
+			Value: value,
+			// 从外部数据源--加载进来的数据50s之后过期。
 			Expiration: time.Now().Add(50*time.Second).UnixNano() / int64(time.Millisecond), // 假设加载的数据不过期
 		}
 		// 增加当前使用的内存

@@ -10,9 +10,11 @@ type Node struct {
 	next  *Node
 }
 
+// TODO 用一个字段来表示键值对的最近一次访问时间，代替链表（Redis）
 // LRUCache 实现了一个最近最少使用（LRU）缓存，
 type LRUCache struct {
 	// 哈希表，用于O(1)查找，优化链表查找指定元素的O(n)弊端
+	// Zset 底层数据结构就是dict + skipList
 	cache map[string]*Node
 	// 一个双向无环链表，用于存储键值对数据，实现leaest rencently used，靠近head说明最近使用，靠近tail说明最少最近使用。
 	head *Node
@@ -34,7 +36,7 @@ func (l *LRUCache) Get(key string) interface{} {
 	l.mu.RLock()
 	defer l.mu.RUnlock()
 
-	// 利用哈希表快速查找。
+	// 利用哈希表快速查找到键所对应的节点node，然后将该node移动到LRU的链表的头部。
 	if node, exists := l.cache[key]; exists {
 		l.moveToHead(node)
 		return node.value
@@ -100,6 +102,8 @@ func (l *LRUCache) removeNode(node *Node) {
 // moveToHead 将指定节点移动到双向链表的头部
 func (l *LRUCache) moveToHead(node *Node) {
 	// 分两步执行。
+	// 1.直接移除该节点
+	// 2.把该节点直接加到链表头部
 	l.removeNode(node)
 	l.addToHead(node)
 }
